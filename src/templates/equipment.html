@@ -1,1 +1,427 @@
 
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <!-- TIÊU ĐỀ VÀ NÚT THAO TÁC -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="bi bi-pc-display-horizontal"></i>
+                Quản lý thiết bị phòng học
+            </h2>
+            <p class="text-muted mb-0">
+                Theo dõi thông tin, vị trí, tình trạng và lịch sử lưu kho thiết bị.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            {% if current_user.role == "admin" %}
+                <a href="{{ url_for('storage_list') }}"
+                   class="btn btn-outline-dark">
+                    <i class="bi bi-archive"></i>
+                    Kho thiết bị
+                </a>
+            {% endif %}
+
+            <a href="{{ url_for('equipment_add') }}"
+               class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i>
+                Thêm thiết bị
+            </a>
+        </div>
+    </div>
+
+    <!-- THÔNG BÁO -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show"
+                     role="alert">
+                    {{ message }}
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="alert"
+                            aria-label="Đóng"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- THẺ THỐNG KÊ NHANH -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="rounded-circle bg-primary-subtle text-primary p-3">
+                        <i class="bi bi-pc-display fs-3"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Tổng thiết bị tìm thấy</div>
+                        <h4 class="fw-bold mb-0">{{ equipment|length }}</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="rounded-circle bg-success-subtle text-success p-3">
+                        <i class="bi bi-check-circle fs-3"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Đang sử dụng</div>
+                        <h4 class="fw-bold mb-0">
+                            {{ equipment|selectattr('status', 'equalto', 'Đang sử dụng')|list|length }}
+                        </h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="rounded-circle bg-danger-subtle text-danger p-3">
+                        <i class="bi bi-exclamation-triangle fs-3"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Hư hỏng / Đang sửa</div>
+                        <h4 class="fw-bold mb-0">
+                            {{ (equipment|selectattr('status', 'equalto', 'Hư hỏng')|list|length) + (equipment|selectattr('status', 'equalto', 'Đang sửa chữa')|list|length) }}
+                        </h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="rounded-circle bg-dark-subtle text-dark p-3">
+                        <i class="bi bi-archive fs-3"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Đã lưu kho</div>
+                        <h4 class="fw-bold mb-0">
+                            {{ equipment|selectattr('status', 'equalto', 'Đã lưu kho')|list|length }}
+                        </h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- TÌM KIẾM VÀ LỌC -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold">
+                <i class="bi bi-search"></i>
+                Tìm kiếm và lọc thiết bị
+            </h5>
+        </div>
+
+        <div class="card-body">
+            <form method="GET"
+                  action="{{ url_for('equipment_list') }}">
+
+                <div class="row g-3">
+
+                    <!-- TỪ KHÓA -->
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <label for="keyword" class="form-label">
+                            Mã hoặc tên thiết bị
+                        </label>
+                        <input type="text"
+                               class="form-control"
+                               id="keyword"
+                               name="keyword"
+                               placeholder="Nhập mã hoặc tên..."
+                               value="{{ keyword }}">
+                    </div>
+
+                    <!-- PHÒNG HỌC -->
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <label for="room_id" class="form-label">
+                            Phòng học
+                        </label>
+                        <select class="form-select" id="room_id" name="room_id">
+                            <option value="">Tất cả phòng học</option>
+
+                            {% for room in rooms %}
+                                <option value="{{ room.id }}"
+                                    {% if selected_room|string == room.id|string %}
+                                        selected
+                                    {% endif %}>
+                                    {{ room.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- LOẠI THIẾT BỊ -->
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <label for="category" class="form-label">
+                            Loại thiết bị
+                        </label>
+                        <select class="form-select"
+                                id="category"
+                                name="category">
+                            <option value="">Tất cả loại thiết bị</option>
+
+                            {% for category in categories %}
+                                <option value="{{ category }}"
+                                    {% if selected_category == category %}
+                                        selected
+                                    {% endif %}>
+                                    {{ category }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- TÌNH TRẠNG -->
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <label for="status" class="form-label">
+                            Tình trạng
+                        </label>
+                        <select class="form-select"
+                                id="status"
+                                name="status">
+                            <option value="">Tất cả tình trạng</option>
+
+                            {% for status in statuses %}
+                                <option value="{{ status }}"
+                                    {% if selected_status == status %}
+                                        selected
+                                    {% endif %}>
+                                    {{ status }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- NÚT TÌM KIẾM -->
+                    <div class="col-12 d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search"></i>
+                            Tìm kiếm
+                        </button>
+
+                        <a href="{{ url_for('equipment_list') }}"
+                           class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-counterclockwise"></i>
+                            Xóa bộ lọc
+                        </a>
+                    </div>
+
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- DANH SÁCH THIẾT BỊ -->
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h5 class="fw-bold mb-0">
+                <i class="bi bi-list-ul"></i>
+                Danh sách thiết bị
+            </h5>
+
+            <span class="badge text-bg-primary">
+                {{ equipment|length }} thiết bị
+            </span>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+
+                <table class="table table-hover table-striped align-middle mb-0">
+
+                    <thead class="table-primary">
+                        <tr>
+                            <th class="text-center">STT</th>
+                            <th>Mã thiết bị</th>
+                            <th>Tên thiết bị</th>
+                            <th>Loại thiết bị</th>
+                            <th>Phòng học</th>
+                            <th class="text-center">Tình trạng</th>
+                            <th>Ghi chú &amp; lưu kho</th>
+                            <th class="text-center" style="min-width: 170px;">
+                                Thao tác
+                            </th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in equipment %}
+                            {% set latest_storage = (item.storage_records|sort(attribute='stored_at', reverse=True)|first) if item.storage_records else None %}
+                            <tr>
+                                <td class="text-center">
+                                    {{ loop.index }}
+                                </td>
+
+                                <td>
+                                    <span class="fw-semibold">
+                                        {{ item.code }}
+                                    </span>
+                                </td>
+
+                                <td>
+                                    {{ item.name }}
+                                </td>
+
+                                <td>
+                                    {{ item.category or 'Chưa phân loại' }}
+                                </td>
+
+                                <td>
+                                    {% if item.room %}
+                                        <span class="badge text-bg-light border">
+                                            {{ item.room.name }}
+                                        </span>
+                                    {% else %}
+                                        <span class="text-muted">
+                                            Chưa gán phòng
+                                        </span>
+                                    {% endif %}
+                                </td>
+
+                                <td class="text-center">
+                                    {% if item.status == 'Đang sử dụng' %}
+                                        <span class="badge text-bg-success">
+                                            <i class="bi bi-check-circle"></i>
+                                            Đang sử dụng
+                                        </span>
+
+                                    {% elif item.status == 'Hư hỏng' %}
+                                        <span class="badge text-bg-danger">
+                                            <i class="bi bi-exclamation-circle"></i>
+                                            Hư hỏng
+                                        </span>
+
+                                    {% elif item.status == 'Đang sửa chữa' %}
+                                        <span class="badge text-bg-warning">
+                                            <i class="bi bi-tools"></i>
+                                            Đang sửa chữa
+                                        </span>
+
+                                    {% elif item.status == 'Đã lưu kho' %}
+                                        <span class="badge text-bg-dark">
+                                            <i class="bi bi-archive"></i>
+                                            Đã lưu kho
+                                        </span>
+
+                                    {% elif item.status == 'Ngừng sử dụng' %}
+                                        <span class="badge text-bg-secondary">
+                                            Ngừng sử dụng
+                                        </span>
+
+                                    {% else %}
+                                        <span class="badge text-bg-light border">
+                                            {{ item.status or 'Chưa xác định' }}
+                                        </span>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    {% if item.notes %}
+                                        <div title="{{ item.notes }}">
+                                            {{ item.notes|truncate(60, true, '...') }}
+                                        </div>
+                                    {% else %}
+                                        <div class="text-muted">—</div>
+                                    {% endif %}
+
+                                    {% if latest_storage %}
+                                        <div class="small text-secondary mt-1">
+                                            <i class="bi bi-archive"></i>
+                                            Kho: {{ latest_storage.warehouse_location }} ({{ latest_storage.status }})
+                                        </div>
+                                    {% endif %}
+                                </td>
+
+                                <td class="text-center">
+                                    <div class="d-inline-flex flex-wrap gap-1 justify-content-center">
+
+                                        <!-- NÚT SỬA -->
+                                        <a href="{{ url_for('equipment_edit', equipment_id=item.id) }}"
+                                           class="btn btn-sm btn-outline-primary"
+                                           title="Sửa thiết bị"
+                                           aria-label="Sửa thiết bị">
+                                            <i class="bi bi-pencil-square"></i>
+                                            Sửa
+                                        </a>
+
+                                        {% if latest_storage and current_user.role == "admin" %}
+                                            <a href="{{ url_for('storage_list', status=latest_storage.status) }}"
+                                               class="btn btn-sm btn-outline-dark"
+                                               title="Xem trong kho"
+                                               aria-label="Xem trong kho">
+<i class="bi bi-archive"></i> Kho
+</a>
+                                        {% endif %}
+
+                                        <!-- NÚT XÓA -->
+                                        <form method="POST"
+                                              action="{{ url_for('equipment_delete', equipment_id=item.id) }}"
+                                              onsubmit="return confirm('Bạn có chắc chắn muốn xóa thiết bị {{ item.code }} - {{ item.name }} không?');">
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    title="Xóa thiết bị"
+                                                    aria-label="Xóa thiết bị">
+                                                <i class="bi bi-trash"></i>
+                                                Xóa
+                                            </button>
+                                        </form>
+
+                                    </div>
+                                </td>
+                            </tr>
+
+                        {% else %}
+                            <tr>
+                                <td colspan="8" class="text-center py-5">
+                                    <i class="bi bi-inbox fs-1 text-muted"></i>
+
+                                    <p class="fw-semibold mt-3 mb-1">
+                                        Không tìm thấy thiết bị
+                                    </p>
+
+                                    <p class="text-muted mb-3">
+                                        Hãy thử thay đổi điều kiện tìm kiếm
+                                        hoặc thêm thiết bị mới.
+                                    </p>
+
+                                    <a href="{{ url_for('equipment_add') }}"
+                                       class="btn btn-primary btn-sm">
+                                        <i class="bi bi-plus-circle"></i>
+                                        Thêm thiết bị
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        </div>
+
+        <!-- CHÂN BẢNG -->
+        <div class="card-footer bg-white text-muted small">
+            Hiển thị {{ equipment|length }} thiết bị theo điều kiện hiện tại.
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
