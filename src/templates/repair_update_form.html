@@ -1,1 +1,245 @@
 
+{% extends "base.html" %}
+
+{% block title %}Cập nhật sửa chữa #{{ repair.id }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <!-- Tiêu đề -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="bi bi-wrench-adjustable text-primary"></i>
+                Cập nhật sửa chữa #{{ repair.id }}
+            </h2>
+            <p class="text-muted mb-0">
+                Ghi nhận kết quả sửa chữa, ghi chú và lưu kho thiết bị nếu có thay thế.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-2">
+            <a href="{{ url_for('storage_list') }}" class="btn btn-outline-dark">
+                <i class="bi bi-archive"></i>
+                Kho thiết bị
+            </a>
+            <a href="{{ url_for('requests') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i>
+                Quay lại danh sách
+            </a>
+        </div>
+    </div>
+
+    <!-- Thông báo flash -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Thông tin yêu cầu gốc -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-light fw-semibold">
+            Thông tin yêu cầu sửa chữa
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="small text-muted">Thiết bị</div>
+                    <div class="fw-semibold">
+                        {{ repair.equipment.code }} - {{ repair.equipment.name }}
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="small text-muted">Phòng học hiện tại</div>
+                    <div class="fw-semibold">
+                        {{ repair.equipment.room.name if repair.equipment.room else "Không rõ" }}
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="small text-muted">Mức độ ưu tiên / Người gửi</div>
+                    <div>
+                        <span class="badge text-bg-secondary">{{ repair.priority }}</span>
+                        <span class="small text-muted ms-1">
+                            {{ repair.reporter.full_name if repair.reporter else "" }}
+                        </span>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="small text-muted">Mô tả sự cố ban đầu</div>
+                    <div class="p-2 bg-light rounded border">{{ repair.description }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form cập nhật sau sửa chữa -->
+    <form method="POST" action="{{ url_for('repair_request_update', request_id=repair.id) }}">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-primary text-white py-3">
+                <h5 class="mb-0">
+                    <i class="bi bi-check2-square"></i>
+                    Cập nhật sau sửa chữa
+                </h5>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="status" class="form-label fw-semibold">
+                            Trạng thái yêu cầu <span class="text-danger">*</span>
+                        </label>
+                        <select class="form-select" id="status" name="status" required>
+                            {% for st in statuses %}
+                                <option value="{{ st }}"
+                                    {% if request.form.get('status', repair.status) == st %}selected{% endif %}>
+                                    {{ st }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 d-flex align-items-end">
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   role="switch"
+                                   id="is_replaced"
+                                   name="is_replaced"
+                                   value="1"
+                                   {% if request.form.get('is_replaced') == '1' or (request.form.get('is_replaced') is none and repair.is_replaced) %}checked{% endif %}>
+                            <label class="form-check-label fw-semibold" for="is_replaced">
+                                Có thay thế thiết bị &amp; lưu kho thiết bị hư hỏng
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <label for="repair_summary" class="form-label fw-semibold">
+                            Nội dung đã sửa chữa
+                        </label>
+                        <textarea class="form-control"
+                                  id="repair_summary"
+                                  name="repair_summary"
+                                  rows="3"
+                                  placeholder="Ví dụ: Đã thay bóng đèn máy chiếu, vệ sinh quạt tản nhiệt, kiểm tra nguồn...">{{ request.form.get('repair_summary', repair.repair_summary or '') }}</textarea>
+                    </div>
+
+                    <div class="col-12">
+                        <label for="repair_notes" class="form-label fw-semibold">
+                            Ghi chú sau sửa chữa
+                        </label>
+                        <textarea class="form-control"
+                                  id="repair_notes"
+                                  name="repair_notes"
+                                  rows="2"
+                                  placeholder="Lưu ý bảo hành, vận hành hoặc đề xuất kiểm tra định kỳ...">{{ request.form.get('repair_notes', repair.repair_notes or '') }}</textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Khối lưu kho khi thay thế -->
+        {% set st_rec = repair.storage_record %}
+        <div class="card border-0 shadow-sm mb-4" id="storageSection">
+            <div class="card-header bg-dark text-white py-3">
+                <h5 class="mb-0">
+                    <i class="bi bi-archive"></i>
+                    Thông tin lưu kho thiết bị hư hỏng (khi có thay thế)
+                </h5>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="replacement_equipment_id" class="form-label fw-semibold">
+                            Thiết bị thay thế (tùy chọn)
+                        </label>
+                        <select class="form-select" id="replacement_equipment_id" name="replacement_equipment_id">
+                            <option value="">-- Không chọn / Chưa gán thiết bị thay thế --</option>
+                            {% set selected_rep = request.form.get('replacement_equipment_id', st_rec.replacement_equipment_id|string if st_rec and st_rec.replacement_equipment_id else '') %}
+                            {% for cand in replacement_candidates %}
+                                <option value="{{ cand.id }}"
+                                    {% if selected_rep|string == cand.id|string %}selected{% endif %}>
+                                    {{ cand.code }} - {{ cand.name }} ({{ cand.status }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">
+                            Nếu chọn, thiết bị thay thế sẽ được chuyển sang phòng hiện tại và đặt trạng thái Đang sử dụng.
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="storage_status" class="form-label fw-semibold">
+                            Trạng thái lưu kho
+                        </label>
+                        <select class="form-select" id="storage_status" name="storage_status">
+                            {% set current_st = request.form.get('storage_status', st_rec.status if st_rec else 'Chờ thanh lý') %}
+                            {% for sst in storage_statuses %}
+                                <option value="{{ sst }}"
+                                    {% if current_st == sst %}selected{% endif %}>
+                                    {{ sst }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="warehouse_location" class="form-label fw-semibold">
+                            Vị trí lưu kho
+                        </label>
+                        <input type="text"
+                               class="form-control"
+                               id="warehouse_location"
+                               name="warehouse_location"
+                               maxlength="150"
+                               placeholder="Ví dụ: Kho thiết bị - Kệ A2"
+                               value="{{ request.form.get('warehouse_location', st_rec.warehouse_location if st_rec else 'Kho thiết bị') }}">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="storage_notes" class="form-label fw-semibold">
+                            Ghi chú nhập kho
+                        </label>
+                        <input type="text"
+                               class="form-control"
+                               id="storage_notes"
+                               name="storage_notes"
+                               placeholder="Tình trạng vỏ máy, phụ kiện kèm theo..."
+                               value="{{ request.form.get('storage_notes', st_rec.notes if st_rec else '') }}">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+            <a href="{{ url_for('requests') }}" class="btn btn-outline-secondary">
+                Hủy
+            </a>
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-save"></i>
+                Lưu cập nhật
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+    (function () {
+        const checkbox = document.getElementById("is_replaced");
+        const section = document.getElementById("storageSection");
+        if (!checkbox || !section) return;
+
+        function syncVisibility() {
+            section.style.opacity = checkbox.checked ? "1" : "0.55";
+        }
+
+        checkbox.addEventListener("change", syncVisibility);
+        syncVisibility();
+    })();
+</script>
+{% endblock %}
