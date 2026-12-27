@@ -1,1 +1,238 @@
 
+<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addStorageModal">
+    <i class="bi bi-plus-circle me-1"></i>Thêm thiết bị vào kho
+</button>
+{% extends "base.html" %}
+
+{% block title %}Kho thiết bị lưu trữ
+<div class="modal fade" id="addStorageModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('storage_add') }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">Thêm thiết bị vào kho</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Hình thức</label>
+                        <select name="mode" class="form-select" id="storageModeSelect">
+                            <option value="existing">Chuyển thiết bị có sẵn vào kho</option>
+                            <option value="new">Tạo thiết bị mới và lưu kho</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Trạng thái kho</label>
+                        <select name="storage_status" class="form-select">
+                            {% for st in statuses %}
+                                <option value="{{ st }}">{{ st }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12" id="existingEquipmentGroup">
+                        <label class="form-label fw-semibold">Chọn thiết bị</label>
+                        <select name="equipment_id" class="form-select">
+                            <option value="">-- Chọn thiết bị --</option>
+                            {% for eq in all_equipment %}
+                                <option value="{{ eq.id }}">{{ eq.code }} - {{ eq.name }} ({{ eq.status }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-none new-eq-group">
+                        <label class="form-label fw-semibold">Mã thiết bị</label>
+                        <input type="text" name="code" class="form-control" placeholder="VD: TB003">
+                    </div>
+                    <div class="col-md-4 d-none new-eq-group">
+                        <label class="form-label fw-semibold">Tên thiết bị</label>
+                        <input type="text" name="name" class="form-control" placeholder="VD: Máy chiếu">
+                    </div>
+                    <div class="col-md-4 d-none new-eq-group">
+                        <label class="form-label fw-semibold">Loại thiết bị</label>
+                        <select name="category" class="form-select">
+                            {% for cat in categories %}
+                                <option value="{{ cat }}">{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Vị trí kho</label>
+                        <input type="text" name="warehouse_location" class="form-control" value="Kho thiết bị">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Lý do lưu kho</label>
+                        <input type="text" name="reason" class="form-control" placeholder="VD: Hỏng chờ thay thế">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Ghi chú</label>
+                        <textarea name="notes" rows="2" class="form-control"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu vào kho</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+document.getElementById("storageModeSelect")?.addEventListener("change", function () {
+    const isNew = this.value === "new";
+    document.getElementById("existingEquipmentGroup")?.classList.toggle("d-none", isNew);
+    document.querySelectorAll(".new-eq-group").forEach(el => el.classList.toggle("d-none", !isNew));
+});
+</script>
+
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <!-- Tiêu đề -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="bi bi-archive text-dark"></i>
+                Kho thiết bị lưu trữ
+            </h2>
+            <p class="text-muted mb-0">
+                Danh sách thiết bị hư hỏng đã được thay thế và đưa vào kho.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-2">
+            <a href="{{ url_for('requests') }}" class="btn btn-outline-primary">
+                <i class="bi bi-tools"></i>
+                Yêu cầu sửa chữa
+            </a>
+            <a href="{{ url_for('equipment_list') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-pc-display"></i>
+                Danh sách thiết bị
+            </a>
+        </div>
+    </div>
+
+    <!-- Thông báo flash -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Bộ lọc trạng thái -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('storage_list') }}" class="row g-2 align-items-center">
+                <div class="col-sm-6 col-md-4">
+                    <select name="status" class="form-select">
+                        <option value="">-- Tất cả trạng thái kho --</option>
+                        {% for st in statuses %}
+                            <option value="{{ st }}" {% if selected_status == st %}selected{% endif %}>
+                                {{ st }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-dark">Lọc</button>
+                    <a href="{{ url_for('storage_list') }}" class="btn btn-outline-secondary">Đặt lại</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Bảng dữ liệu -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Thiết bị lưu kho</th>
+                            <th>Phòng gốc</th>
+                            <th>Thiết bị thay thế</th>
+                            <th>Lý do &amp; ghi chú</th>
+                            <th>Thời gian</th>
+                            <th style="min-width: 280px;">Cập nhật kho</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rec in records %}
+                            <tr>
+                                <td>{{ rec.id }}</td>
+                                <td>
+                                    <div class="fw-semibold">
+                                        {{ rec.equipment.code if rec.equipment else "" }} - {{ rec.equipment.name if rec.equipment else "" }}
+                                    </div>
+                                    <div class="small text-muted">
+                                        Vị trí: {{ rec.warehouse_location }}
+                                    </div>
+                                </td>
+                                <td>{{ rec.from_room.name if rec.from_room else "-" }}</td>
+                                <td>
+                                    {% if rec.replacement_equipment %}
+                                        <span class="badge text-bg-success">
+                                            {{ rec.replacement_equipment.code }} - {{ rec.replacement_equipment.name }}
+                                        </span>
+                                    {% else %}
+                                        <span class="text-muted small">Chưa gán</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="small">{{ rec.reason }}</div>
+                                    {% if rec.notes %}
+                                        <div class="small text-muted">{{ rec.notes }}</div>
+                                    {% endif %}
+                                </td>
+                                <td class="small text-nowrap">
+                                    {{ rec.stored_at.strftime('%d/%m/%Y %H:%M') if rec.stored_at else "" }}
+                                </td>
+                                <td>
+                                    <form method="POST"
+                                          action="{{ url_for('storage_update', storage_id=rec.id) }}"
+                                          class="d-flex flex-column gap-1">
+                                        <div class="d-flex gap-1">
+                                            <select name="status" class="form-select form-select-sm">
+                                                {% for st in statuses %}
+                                                    <option value="{{ st }}" {% if rec.status == st %}selected{% endif %}>
+                                                        {{ st }}
+                                                    </option>
+                                                {% endfor %}
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-primary text-nowrap">
+                                                Lưu
+                                            </button>
+                                        </div>
+                                        <input type="text"
+                                               name="warehouse_location"
+                                               class="form-control form-control-sm"
+                                               value="{{ rec.warehouse_location }}"
+                                               placeholder="Vị trí kho">
+                                        <input type="text"
+                                               name="notes"
+                                               class="form-control form-control-sm"
+                                               value="{{ rec.notes or '' }}"
+                                               placeholder="Ghi chú">
+                                    </form>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    Chưa có thiết bị nào trong kho lưu trữ.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
