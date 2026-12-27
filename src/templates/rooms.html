@@ -1,1 +1,196 @@
 
+
+
+
+{% extends "base.html" %}
+
+{% block title %}Quản lý phòng học{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+
+    <!-- Tiêu đề và nút thêm phòng học -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="text-primary fw-bold mb-1">
+                Quản lý phòng học
+            </h2>
+            <p class="text-muted mb-0">
+                Quản lý thông tin các phòng học trong trường
+            </p>
+        </div>
+
+        <a href="{{ url_for('room_add') }}" class="btn btn-primary">
+            + Thêm phòng học
+        </a>
+    </div>
+
+    <!-- Thông báo -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show"
+                 role="alert">
+                {{ message }}
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="alert"
+                        aria-label="Đóng">
+                </button>
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    <!-- Thống kê số phòng học -->
+    <div class="row mb-4">
+        <div class="col-md-4 col-sm-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted">
+                        Tổng số phòng học
+                    </div>
+                    <div class="fs-2 fw-bold text-primary">
+                        {{ rooms|length }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Danh sách phòng học -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold">
+                Danh sách phòng học
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            <!-- Tìm kiếm -->
+            <div class="row mb-3">
+                <div class="col-md-6 col-lg-5">
+                    <input
+                        type="text"
+                        id="searchRoom"
+                        class="form-control"
+                        placeholder="Tìm tên phòng, vị trí, mô tả..."
+                        aria-label="Tìm kiếm phòng học">
+                </div>
+            </div>
+
+            <!-- Bảng phòng học -->
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle">
+                    <thead class="table-primary">
+                        <tr>
+                            <th class="text-center" style="width: 65px;">
+                                STT
+                            </th>
+                            <th style="min-width: 180px;">
+                                Tên phòng
+                            </th>
+                            <th style="min-width: 180px;">
+                                Vị trí
+                            </th>
+                            <th style="min-width: 220px;">
+                                Mô tả
+                            </th>
+                            <th class="text-center" style="min-width: 150px;">
+                                Thao tác
+                            </th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="roomTable">
+                        {% for room in rooms %}
+                        <tr>
+                            <td class="text-center">
+                                {{ loop.index }}
+                            </td>
+
+                            <td class="fw-semibold">
+                                {{ room.name }}
+                            </td>
+
+                            <td>
+                                {{ room.location or 'Chưa cập nhật' }}
+                            </td>
+
+                            <td>
+                                {{ room.description or 'Không có mô tả' }}
+                            </td>
+
+                            <td class="text-center text-nowrap">
+                                <!-- Nút sửa -->
+                                <a
+                                    href="{{ url_for('room_edit', room_id=room.id) }}"
+                                    class="btn btn-sm btn-warning mb-1">
+                                    Sửa
+                                </a>
+
+                                <!-- Nút xóa -->
+                                <form
+                                    action="{{ url_for('room_delete', room_id=room.id) }}"
+                                    method="POST"
+                                    class="d-inline"
+                                    onsubmit="return confirm('Bạn có chắc chắn muốn xóa phòng học này không?');">
+
+                                    <button
+                                        type="submit"
+                                        class="btn btn-sm btn-danger mb-1">
+                                        Xóa
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+
+                        {% else %}
+                        <tr id="emptyRoomRow">
+                            <td colspan="5"
+                                class="text-center text-muted py-4">
+                                Chưa có phòng học nào.
+                                Hãy bấm “Thêm phòng học” để tạo mới.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Tổng số phòng -->
+            <div class="text-muted small">
+                Tổng cộng: {{ rooms|length }} phòng học
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<!-- Chức năng tìm kiếm phòng học -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const searchInput = document.getElementById("searchRoom");
+    const roomRows = document.querySelectorAll(
+        "#roomTable tr:not(#emptyRoomRow)"
+    );
+
+    if (!searchInput) {
+        return;
+    }
+
+    searchInput.addEventListener("input", function () {
+        const keyword = this.value
+            .toLocaleLowerCase("vi")
+            .trim();
+
+        roomRows.forEach(function (row) {
+            const content = row.innerText.toLocaleLowerCase("vi");
+
+            row.style.display = content.includes(keyword) ? "" : "none";
+        });
+    });
+});
+</script>
+{% endblock %}
+
