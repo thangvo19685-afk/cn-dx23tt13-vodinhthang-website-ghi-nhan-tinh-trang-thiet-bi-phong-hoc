@@ -1,1 +1,303 @@
 
+{% extends "base.html" %}
+
+{% set eq = item if item is defined and item else (equipment if equipment is defined and equipment else None) %}
+
+{% block title %}
+    {% if eq %}
+        Chỉnh sửa thiết bị
+    {% else %}
+        Thêm thiết bị mới
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <!-- Tiêu đề trang -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">
+                {% if eq %}
+                    <i class="bi bi-pencil-square text-primary"></i>
+                    Chỉnh sửa thiết bị
+                {% else %}
+                    <i class="bi bi-plus-circle text-primary"></i>
+                    Thêm thiết bị mới
+                {% endif %}
+            </h2>
+
+            <p class="text-muted mb-0">
+                Quản lý thông tin, tình trạng và lịch sử lưu kho thiết bị phòng học.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-2">
+            {% if current_user.role == "admin" %}
+                <a href="{{ url_for('storage_list') }}"
+                   class="btn btn-outline-dark">
+                    <i class="bi bi-archive"></i>
+                    Kho thiết bị
+                </a>
+            {% endif %}
+
+            <a href="{{ url_for('equipment_list') }}"
+               class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i>
+                Quay lại danh sách
+            </a>
+        </div>
+    </div>
+
+    <!-- Thông báo -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show"
+                     role="alert">
+                    {{ message }}
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="alert"
+                            aria-label="Đóng"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Form nhập thông tin -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-primary text-white py-3">
+            <h5 class="mb-0">
+                <i class="bi bi-clipboard-data"></i>
+                Thông tin thiết bị
+            </h5>
+        </div>
+
+        <div class="card-body p-4">
+
+            <form method="POST"
+                  action="{% if eq %}{{ url_for('equipment_edit', equipment_id=eq.id) }}{% else %}{{ url_for('equipment_add') }}{% endif %}">
+
+                <div class="row g-3">
+
+                    <!-- Mã thiết bị -->
+                    <div class="col-md-6">
+                        <label for="code" class="form-label fw-semibold">
+                            Mã thiết bị <span class="text-danger">*</span>
+                        </label>
+
+                        <input type="text"
+                               class="form-control"
+                               id="code"
+                               name="code"
+                               maxlength="50"
+                               placeholder="Ví dụ: TB001"
+                               value="{{ request.form.get('code', eq.code if eq else '') }}"
+                               required>
+
+                        <div class="form-text">
+                            Mã thiết bị phải riêng biệt, không trùng với thiết bị khác.
+                        </div>
+                    </div>
+
+                    <!-- Tên thiết bị -->
+                    <div class="col-md-6">
+                        <label for="name" class="form-label fw-semibold">
+                            Tên thiết bị <span class="text-danger">*</span>
+                        </label>
+
+                        <input type="text"
+                               class="form-control"
+                               id="name"
+                               name="name"
+                               maxlength="150"
+                               placeholder="Ví dụ: Máy chiếu Epson"
+                               value="{{ request.form.get('name', eq.name if eq else '') }}"
+                               required>
+                    </div>
+
+                    <!-- Loại thiết bị -->
+                    <div class="col-md-6">
+                        <label for="category" class="form-label fw-semibold">
+                            Loại thiết bị <span class="text-danger">*</span>
+                        </label>
+
+                        <select class="form-select"
+                                id="category"
+                                name="category"
+                                required>
+                            <option value="">-- Chọn loại thiết bị --</option>
+
+                            {% for category in categories %}
+                                <option value="{{ category }}"
+                                    {% if request.form.get('category', eq.category if eq else '') == category %}
+                                        selected
+                                    {% endif %}>
+                                    {{ category }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Phòng học -->
+                    <div class="col-md-6">
+                        <label for="room_id" class="form-label fw-semibold">
+                            Phòng học <span class="text-danger">*</span>
+                        </label>
+
+                        <select class="form-select"
+                                id="room_id"
+                                name="room_id"
+                                required>
+                            <option value="">-- Chọn phòng học --</option>
+
+                            {% for room in rooms %}
+                                <option value="{{ room.id }}"
+                                    {% if request.form.get('room_id', eq.room_id|string if eq else '')|string == room.id|string %}
+                                        selected
+                                    {% endif %}>
+                                    {{ room.name }}
+                                    {% if room.location %}
+                                        - {{ room.location }}
+                                    {% endif %}
+                                </option>
+                            {% endfor %}
+                        </select>
+
+                        {% if not rooms %}
+                            <div class="form-text text-danger">
+                                Chưa có phòng học. Vui lòng tạo phòng học trước khi thêm thiết bị.
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Tình trạng thiết bị -->
+                    <div class="col-md-6">
+                        <label for="status" class="form-label fw-semibold">
+                            Tình trạng <span class="text-danger">*</span>
+                        </label>
+
+                        <select class="form-select"
+                                id="status"
+                                name="status"
+                                required>
+                            {% for status in statuses %}
+                                <option value="{{ status }}"
+                                    {% if request.form.get('status', eq.status if eq else 'Đang sử dụng') == status %}
+                                        selected
+                                    {% endif %}>
+                                    {{ status }}
+                                </option>
+                            {% endfor %}
+                        </select>
+
+                        <div class="form-text">
+                            Nếu thiết bị đã được thay thế và đưa vào kho, chọn <strong>Đã lưu kho</strong>.
+                        </div>
+                    </div>
+
+                    <!-- Ghi chú -->
+                    <div class="col-12">
+                        <label for="notes" class="form-label fw-semibold">
+                            Ghi chú
+                        </label>
+
+                        <textarea class="form-control"
+                                  id="notes"
+                                  name="notes"
+                                  rows="4"
+                                  placeholder="Nhập đặc điểm, tình trạng hư hỏng, nội dung sửa chữa hoặc thông tin lưu kho...">{{ request.form.get('notes', eq.notes if eq else '') }}</textarea>
+                    </div>
+
+                </div>
+
+                <hr class="my-4">
+
+                <!-- Nút thao tác -->
+                <div class="d-flex flex-wrap gap-2 justify-content-end">
+
+                    <a href="{{ url_for('equipment_list') }}"
+                       class="btn btn-outline-secondary">
+                        <i class="bi bi-x-circle"></i>
+                        Hủy
+                    </a>
+
+                    <button type="reset"
+                            class="btn btn-outline-warning">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                        Nhập lại
+                    </button>
+
+                    <button type="submit"
+                            class="btn btn-primary"
+                            {% if not rooms %}disabled{% endif %}>
+                        {% if eq %}
+                            <i class="bi bi-save"></i>
+                            Lưu thay đổi
+                        {% else %}
+                            <i class="bi bi-plus-circle"></i>
+                            Thêm thiết bị
+                        {% endif %}
+                    </button>
+
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <!-- Thông tin lưu kho liên quan (chỉ hiện khi chỉnh sửa thiết bị có bản ghi lưu kho) -->
+    {% if eq and eq.storage_records %}
+        <div class="card border-0 shadow-sm mt-4">
+            <div class="card-header bg-dark text-white py-3">
+                <h5 class="mb-0">
+                    <i class="bi bi-archive"></i>
+                    Lịch sử lưu kho của thiết bị
+                </h5>
+            </div>
+
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    {% for rec in eq.storage_records|sort(attribute='stored_at', reverse=True) %}
+                        <div class="list-group-item px-0">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <strong>Trạng thái: {{ rec.status }}</strong>
+                                <span class="text-muted small">
+                                    {{ rec.stored_at.strftime('%d/%m/%Y %H:%M') if rec.stored_at else '' }}
+                                </span>
+                            </div>
+                            <div class="small text-muted mt-1">
+                                Vị trí kho: {{ rec.warehouse_location }}
+                                {% if rec.from_room %}
+                                    | Phòng cũ: {{ rec.from_room.name }}
+                                {% endif %}
+                                {% if rec.replacement_equipment %}
+                                    | Thay thế bởi: {{ rec.replacement_equipment.code }} - {{ rec.replacement_equipment.name }}
+                                {% endif %}
+                            </div>
+                            <div class="small mt-1">
+                                Lý do: {{ rec.reason }}
+                            </div>
+                            {% if rec.notes %}
+                                <div class="small text-secondary mt-1">
+                                    Ghi chú: {{ rec.notes }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Gợi ý sử dụng -->
+    <div class="alert alert-info mt-4 mb-0">
+        <i class="bi bi-info-circle"></i>
+        <strong>Lưu ý:</strong>
+        Hãy nhập đúng mã thiết bị, chọn phòng học và cập nhật tình trạng
+        chính xác để thuận tiện cho việc theo dõi, kiểm kê và sửa chữa.
+    </div>
+
+</div>
+{% endblock %}
