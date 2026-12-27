@@ -1,1 +1,119 @@
 
+
+{% extends "base.html" %}
+
+{% block title %}Gửi yêu cầu sửa chữa{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="bi bi-wrench text-warning"></i>
+                Gửi yêu cầu sửa chữa
+            </h2>
+            <p class="text-muted mb-0">
+                Chọn thiết bị cần báo hỏng và mô tả chi tiết sự cố.
+            </p>
+        </div>
+
+        <a href="{{ url_for('requests') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            Danh sách yêu cầu
+        </a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-warning text-dark py-3">
+            <h5 class="mb-0">
+                <i class="bi bi-clipboard-plus"></i>
+                Thông tin phiếu sửa chữa
+            </h5>
+        </div>
+
+        <div class="card-body p-4">
+            <form method="POST" action="{{ url_for('repair_request_add') }}">
+                <div class="row g-3">
+
+                    <div class="col-md-8">
+                        <label for="equipment_id" class="form-label fw-semibold">
+                            Thiết bị <span class="text-danger">*</span>
+                        </label>
+                        <select class="form-select" id="equipment_id" name="equipment_id" required>
+                            <option value="">-- Chọn thiết bị --</option>
+                            {% for eq in equipment_list %}
+                                <option value="{{ eq.id }}"
+                                    {% if request.form.get('equipment_id') == eq.id|string %}selected{% endif %}>
+                                    {{ eq.code }} - {{ eq.name }}
+                                    {% if eq.room %} ({{ eq.room.name }}){% endif %}
+                                    - [{{ eq.status }}]
+                                </option>
+                            {% endfor %}
+                        </select>
+                        {% if not equipment_list %}
+                            <div class="form-text text-danger">
+                                Hiện chưa có thiết bị nào trong hệ thống.
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="priority" class="form-label fw-semibold">
+                            Mức độ ưu tiên <span class="text-danger">*</span>
+                        </label>
+                        {% set selected_priority = request.form.get('priority', 'Bình thường') %}
+                        <select class="form-select" id="priority" name="priority" required>
+                            {% for p in priorities %}
+                                <option value="{{ p }}" {% if p == selected_priority %}selected{% endif %}>
+                                    {{ p }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-12">
+                        <label for="description" class="form-label fw-semibold">
+                            Mô tả sự cố <span class="text-danger">*</span>
+                        </label>
+                        <textarea class="form-control"
+                                  id="description"
+                                  name="description"
+                                  rows="4"
+                                  placeholder="Ví dụ: Máy chiếu không lên hình, mất tín hiệu HDMI..."
+                                  required>{{ request.form.get('description', '') }}</textarea>
+                    </div>
+
+                </div>
+
+                <hr class="my-4">
+
+                <div class="d-flex flex-wrap gap-2 justify-content-end">
+                    <a href="{{ url_for('requests') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-x-circle"></i>
+                        Hủy
+                    </a>
+                    <button type="submit"
+                            class="btn btn-warning"
+                            {% if not equipment_list %}disabled{% endif %}>
+                        <i class="bi bi-send"></i>
+                        Gửi yêu cầu
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
