@@ -377,4 +377,3 @@ Các phiên bản trên là mẫu tham khảo. Cập nhật lịch sử theo nh�
 
 ---
 
-README.md cần được cập nhật liên tục trong quá trình thực hiện đồ án. Thông tin về chức năng, cấu trúc, cài đặt và kiểm thử phải phản ánh đúng phiên bản mã nguồn được lưu trữ trên GitHub.
