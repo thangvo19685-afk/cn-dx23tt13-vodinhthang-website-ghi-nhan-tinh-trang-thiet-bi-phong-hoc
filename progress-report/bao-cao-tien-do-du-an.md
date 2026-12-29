@@ -22,7 +22,7 @@
 | 9 | Kiểm thử các chức năng | 18/12 – 21/12/2026 | 100% | Hoàn thành | Đã chạy bộ test case cho từng module và kiểm thử tích hợp luồng nghiệp vụ chính. |
 | 10 | Hoàn thiện giao diện và xử lý lỗi | 22/12 – 25/12/2026 | 100% | Hoàn thành | Tối ưu trải nghiệm người dùng (UI/UX), chuẩn hóa thông báo lỗi và validate dữ liệu đầu vào. |
 | 11 | Cập nhật README.md và mã nguồn GitHub | 26/12 – 27/12/2026 | 100% | Hoàn thành | Đã làm sạch code, bổ sung hướng dẫn cài đặt, cấu hình môi trường và đẩy phiên bản ổn định lên GitHub. |
-| 12 | **Cập nhật toàn bộ nội dung dự án lên GitHub** | **28/12 – 31/12/2026** | **60%** | **Đang thực hiện** | **Đồng bộ đầy đủ mã nguồn hoàn chỉnh, file CSDL mẫu, tài liệu hướng dẫn, sơ đồ thiết kế, slide và bản thảo báo cáo lên repository GitHub.** |
+| 12 | Cập nhật toàn bộ nội dung dự án lên GitHub| 28/12 – 31/12/2026 | 60% | Đang thực hiện | Đồng bộ đầy đủ mã nguồn hoàn chỉnh, file CSDL mẫu, tài liệu hướng dẫn, sơ đồ thiết kế, slide và bản thảo báo cáo lên repository GitHub. |
 | 13 | Hoàn thiện báo cáo và chuẩn bị bảo vệ đồ án | 28/12 – 31/12/2026 | 80% | Đang thực hiện | Đã hoàn tất khung nội dung báo cáo quyển; đang rà soát slide thuyết trình và kịch bản demo. |
 | 14 | Hoàn thiện bản cuối và nộp báo cáo đồ án | 01/01/2027 – 05/01/2027 | 0% | Chưa bắt đầu | Rà soát định dạng, in ấn/đóng quyển, xuất PDF và nộp báo cáo đồ án chính thức đúng hạn 05/01/2027. |
 
