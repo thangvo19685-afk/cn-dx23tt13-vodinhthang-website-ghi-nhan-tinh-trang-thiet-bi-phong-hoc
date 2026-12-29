@@ -1,7 +1,7 @@
 # cn-dx23tt13-vodinhthang-website-ghi-nhan-tinh-trang-thiet-bi-phong-hoc
 Website ghi nhan tinh trang thiet bi phong hoc
 
-# # HỌ VÀ TÊN SINH VIÊN: VÕ ĐÌNH THẮNG
+# HỌ VÀ TÊN SINH VIÊN: VÕ ĐÌNH THẮNG
 
 SỐ ĐT: 0703641164
 
