@@ -1,4 +1,4 @@
-HỌ VÀ TÊN SINH VIÊN: VÕ ĐÌNH THẮNG
+# HỌ VÀ TÊN SINH VIÊN: VÕ ĐÌNH THẮNG
 SỐ ĐT: 0703641164
 EMAIL: thangvd190685@tvu-onschool.edu.vn
 # cn-dx23tt13-vodinhthang-website-ghi-nhan-tinh-trang-thiet-bi-phong-hoc
