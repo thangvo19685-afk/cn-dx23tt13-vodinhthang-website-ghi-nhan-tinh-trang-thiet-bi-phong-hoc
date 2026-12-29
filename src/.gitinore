@@ -1,1 +1,10 @@
 
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.env
+fix_db.py
+instance/*.bak
+instance/*.db
+instance/*.sqlite*
